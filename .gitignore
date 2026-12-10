@@ -1,0 +1,19 @@
+# Maxfiy sozlamalar (parol, kalitlar)
+.env
+.env.*
+*.pem
+*.key
+
+# macOS keraksiz fayllari
+.DS_Store
+._*
+
+# Muharrir va tizim fayllari
+.vscode/
+.idea/
+*.swp
+*.log
+Thumbs.db
+
+# Claude'ning shaxsiy sozlamalari
+.claude/settings.local.json

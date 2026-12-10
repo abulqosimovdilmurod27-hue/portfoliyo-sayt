@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dilmurod — Performance targetolog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Inter+Tight:wght@700;800;900&display=swap" rel="stylesheet">
+<script>
+  // saqlangan fon rangini sahifa chizilishidan oldin qo'llash
+  try { if (localStorage.getItem('theme') === 'blue') document.documentElement.dataset.theme = 'blue'; } catch(e) {}
+</script>
+<style>
+  /* Qora fon (asosiy) */
+  :root{
+    --bg:#070707; --card:#121212; --card2:#0c0c0c; --text:#ffffff; --muted:#a6a6a6; --line:#242424;
+    --accent:#cdf33a; --on-accent:#0a0a0a; --pill-bg:#ffffff; --pill-fg:#0a0a0a; --soft:#e6e6e6;
+    --glow:rgba(255,255,255,.13); --glow2:rgba(205,243,58,.10);
+  }
+  /* Havorang fon */
+  [data-theme="blue"]{
+    --bg:#e4f3ff; --card:#ffffff; --card2:#f1f8ff; --text:#06213f; --muted:#4f6b8a; --line:#cbe2f5;
+    --accent:#1677ff; --on-accent:#ffffff; --pill-bg:#06213f; --pill-fg:#ffffff; --soft:#2b4a6b;
+    --glow:rgba(255,255,255,.9); --glow2:rgba(22,119,255,.18);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:'Manrope',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;transition:background .3s,color .3s}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+  .pill{display:inline-flex;align-items:center;gap:10px;background:var(--pill-bg);color:var(--pill-fg);border-radius:999px;padding:12px 24px;font-weight:600;transition:transform .15s}
+  .pill:hover{transform:translateY(-2px)}
+  .pill-arrow{display:inline-flex;align-items:center}
+  .pill-arrow .dot{width:46px;height:46px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;font-weight:800;margin-left:-6px;transition:transform .2s}
+  .pill-arrow:hover .dot{transform:rotate(45deg)}
+
+  /* Yuqori panel (doim ko'rinadi) */
+  .topbar{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
+  .logo{font-weight:800;font-size:20px;letter-spacing:-.01em}
+  .menu{display:flex;gap:30px;font-weight:600;font-size:15px;color:var(--soft)}
+  .menu a:hover{color:var(--accent)}
+  .nav-right{display:flex;align-items:center;gap:10px}
+
+  /* Fon almashtirish tugmasi (oy / quyosh) */
+  .theme-toggle{display:flex;gap:2px;padding:3px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+  .theme-toggle button{border:0;cursor:pointer;width:36px;height:36px;border-radius:50%;background:transparent;color:var(--muted);display:grid;place-items:center;transition:background .2s,color .2s}
+  .theme-toggle button svg{width:18px;height:18px}
+  .theme-toggle button.active{background:var(--accent);color:var(--on-accent)}
+
+  /* HERO */
+  .hero{position:relative;overflow:hidden;padding:12vh 0 14vh;
+    background:
+      radial-gradient(ellipse 50% 60% at 80% 40%, var(--glow2), transparent 70%),
+      radial-gradient(ellipse 40% 50% at 20% 80%, var(--glow2), transparent 70%),
+      var(--bg)}
+  .hero .role{display:inline-block;color:var(--accent);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:18px}
+  .hero h1{font-family:'Inter Tight',sans-serif;font-weight:800;font-size:clamp(32px,5.6vw,72px);line-height:1.05;letter-spacing:-.03em;max-width:1000px}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero .lead{color:var(--soft);font-size:clamp(16px,1.6vw,20px);max-width:640px;margin:22px 0 34px}
+  .hero-cta{display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  .pill.ghost{background:transparent;color:var(--text);border:1.5px solid var(--line)}
+  .hero-proof{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:44px;color:var(--muted);font-size:14px}
+  .hero-proof b{color:var(--text);font-family:'Inter Tight',sans-serif;font-size:22px;display:block}
+
+  /* Telefonda pastki aloqa paneli */
+  .mobile-bar{display:none}
+
+  /* Bo'limlar */
+  section.block{padding:96px 0;border-top:1px solid var(--line)}
+  .kicker{color:var(--accent);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:14px}
+  h2{font-family:'Inter Tight',sans-serif;font-size:clamp(30px,4.2vw,52px);line-height:1.08;font-weight:800;max-width:940px;margin-bottom:18px;letter-spacing:-.025em}
+  h2 em{font-style:normal;color:var(--accent)}
+  .sub{color:var(--muted);max-width:700px;margin-bottom:44px;font-size:17px}
+  .sub strong{color:var(--text)}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
+  .stat b{display:block;font-family:'Inter Tight',sans-serif;font-size:38px;color:var(--accent);line-height:1.1}
+  .stat span{color:var(--muted);font-size:14px}
+
+  /* Xizmatlar */
+  .services{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .service{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;transition:border-color .2s}
+  .service:hover{border-color:var(--accent)}
+  .service .num{font-family:'Inter Tight',sans-serif;font-weight:900;color:var(--accent);font-size:15px}
+  .service h3{font-size:20px;line-height:1.3;margin:10px 0 8px}
+  .service p{color:var(--muted);font-size:15px}
+  .service.wide{grid-column:span 2;background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .service.wide .num,.service.wide p{color:var(--on-accent)}
+  .service.wide p{opacity:.85}
+
+  /* Sohalar */
+  .niches{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .niche{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px}
+  .niche .ico{width:56px;height:56px;border-radius:16px;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;margin-bottom:18px;box-shadow:0 8px 22px -8px var(--accent)}
+  .niche .ico svg{width:28px;height:28px}
+  .niche h3{font-size:20px;margin-bottom:8px}
+  .niche p{color:var(--muted);font-size:15px}
+
+  /* Natijalar */
+  .stats.res{margin:0 0 32px}
+  .case{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:32px;margin-bottom:24px}
+  .case-head{display:flex;gap:16px;align-items:center}
+  .case-logo{width:72px;height:72px;border-radius:50%;overflow:hidden;flex:none;background:#fff;border:1px solid var(--line)}
+  .case-logo img{width:100%;height:100%;object-fit:cover;transform:scale(1.14)}
+  .case .label{display:inline-block;background:var(--accent);color:var(--on-accent);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.08em;padding:5px 12px;border-radius:999px}
+  .case-meta{color:var(--muted);font-size:14px;margin-top:6px}
+  .case h3{font-family:'Inter Tight',sans-serif;font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.02em;margin:22px 0 6px}
+  .case h3 em{font-style:normal;color:var(--accent)}
+  .case .story{color:var(--muted);max-width:820px}
+  .case-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:22px;align-items:start}
+  .funnel{display:flex;flex-direction:column;gap:8px}
+  .funnel .bar{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:15px;min-width:max-content}
+  .funnel .bar b{font-family:'Inter Tight',sans-serif;font-size:22px;margin-right:6px}
+  .funnel .bar small{display:block;color:var(--muted);font-size:12px}
+  .funnel .bar.last{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .funnel .bar.last small{color:var(--on-accent);opacity:.8}
+  .metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .metric{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:16px}
+  .metric b{display:block;font-family:'Inter Tight',sans-serif;font-size:28px;line-height:1.1}
+  .metric span{color:var(--muted);font-size:13px}
+  .metric.hl{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .metric.hl span{color:var(--on-accent);opacity:.8}
+  .note{color:var(--muted);font-size:14px;margin-top:18px}
+
+  /* Aloqa */
+  .contact{background:var(--accent);border-radius:32px;padding:64px 40px;text-align:center;color:var(--on-accent)}
+  .contact h2{margin:0 auto 14px;color:var(--on-accent)}
+  .contact p{max-width:600px;margin:0 auto 30px;font-size:18px}
+  .contact .row{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+  .contact .pill{background:var(--on-accent);color:var(--accent);padding:16px 28px}
+  .contact .pill.light{background:transparent;color:var(--on-accent);border:2px solid var(--on-accent)}
+
+  footer{padding:34px 0 80px;color:var(--muted);font-size:14px;text-align:center}
+
+  @media (max-width:900px){
+    .menu{display:none}
+    .wrap{padding:0 18px}
+    nav{height:62px}
+    .nav-right .pill{display:none}
+    .hero{padding:44px 0 56px}
+    .hero .lead{margin:16px 0 26px}
+    .hero-cta .pill-arrow{width:100%}
+    .hero-cta .pill-arrow .pill{flex:1;justify-content:center}
+    .hero-cta .pill.ghost{width:100%;justify-content:center}
+    .hero-proof{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:32px}
+    .hero-proof b{font-size:19px}
+    section.block{padding:56px 0}
+    h2{font-size:clamp(26px,7vw,34px)}
+    .sub{font-size:16px;margin-bottom:28px}
+    .stats{grid-template-columns:1fr 1fr;gap:10px}
+    .stat{padding:16px;border-radius:18px}
+    .stat b{font-size:26px}
+    .services,.niches{grid-template-columns:1fr}
+    .service,.niche{padding:22px}
+    .service.wide{grid-column:auto}
+    .case{padding:18px;border-radius:22px}
+    .case-head{align-items:flex-start}
+    .case-logo{width:56px;height:56px}
+    .case h3{font-size:23px}
+    .case-grid{grid-template-columns:1fr;gap:16px}
+    .funnel .bar{min-width:0;width:auto!important}
+    .metric{padding:12px}
+    .metric b{font-size:22px}
+    .contact{padding:40px 20px;border-radius:24px}
+    .contact p{font-size:16px}
+    .contact .pill{width:100%;justify-content:center}
+    footer{padding-bottom:110px}
+    .mobile-bar{display:flex;gap:10px;position:fixed;left:12px;right:12px;bottom:12px;z-index:60;padding:8px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+    .mobile-bar a{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:999px;font-weight:700;font-size:15px}
+    .mobile-bar a svg{width:18px;height:18px}
+    .mobile-bar .tg{background:var(--accent);color:var(--on-accent)}
+    .mobile-bar .ph{background:var(--pill-bg);color:var(--pill-fg)}
+  }
+</style>
+</head>
+<body>
+
+<!-- YUQORI PANEL -->
+<div class="topbar">
+  <div class="wrap">
+    <nav>
+      <div class="logo">Dilmurod</div>
+      <div class="menu">
+        <a href="#about">Men haqimda</a>
+        <a href="#services">Nima qilaman</a>
+        <a href="#works">Natijalar</a>
+        <a href="#niches">Sohalar</a>
+      </div>
+      <div class="nav-right">
+        <a class="pill" href="https://t.me/best1158" target="_blank">Gaplashamiz</a>
+        <!-- Fon almashtirish: oy = qora, quyosh = havorang -->
+        <div class="theme-toggle" role="group" aria-label="Fon rangi">
+          <button data-set="dark" aria-label="Qora fon" title="Qora fon">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          </button>
+          <button data-set="blue" aria-label="Havorang fon" title="Havorang fon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></svg>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<!-- HERO -->
+<header class="hero">
+  <div class="wrap">
+    <div class="role">Performance targetolog · Dilmurod</div>
+    <h1>Eshik do'koni reklamaga $949 sarfladi va bir oyda <em>$40&nbsp;000 lik eshik sotdi.</em> Mana qanday.</h1>
+    <p class="lead">Bu omad emas — tizim. Pastda: 3 ta biznesning haqiqiy raqamlari va mening 5 qadamli yo'lim.</p>
+    <div class="hero-cta">
+      <a class="pill-arrow" href="https://t.me/best1158" target="_blank">
+        <span class="pill">Telegramda yozish</span><span class="dot">↗</span>
+      </a>
+      <a class="pill ghost" href="#works">Natijalarni ko'rish ↓</a>
+    </div>
+    <div class="hero-proof">
+      <div><b>348 ta</b>ariza bir oyda</div>
+      <div><b>$2.73</b>1 ta ariza narxi</div>
+      <div><b>42x</b>reklamaga qaytgan sotuv</div>
+    </div>
+  </div>
+</header>
+
+<!-- Telefonda doim ko'rinadigan aloqa tugmalari -->
+<div class="mobile-bar">
+  <a class="tg" href="https://t.me/best1158" target="_blank"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.2 1.8 11.7c-1-.3-1-1 .2-1.5L20.5 3c.9-.3 1.6.2 1.4 1.3z"/></svg> Telegram</a>
+  <a class="ph" href="tel:+998881807500"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg> Qo'ng'iroq</a>
+</div>
+
+<!-- ABOUT -->
+<section class="block" id="about">
+  <div class="wrap">
+    <div class="kicker">Men haqimda</div>
+    <h2>Oddiy targetolog sizga “qamrov” va “layk”lar haqida hisobot beradi. <em>Men esa sotuvlar haqida.</em></h2>
+    <p class="sub">Men performance targetologman: ishim reklamani yoqish bilan emas, sizning kassangizda tugaydi. 2 yilda <strong>10+ sohada</strong> bitta savolga javob izladim — <strong>“Har bir dollar qancha sotuv olib keldi?”</strong></p>
+    <div class="stats">
+      <div class="stat"><b>2 yil</b><span>performance marketingda</span></div>
+      <div class="stat"><b>10+</b><span>sohada reklama yurgizilgan</span></div>
+      <div class="stat"><b>$71&nbsp;000+</b><span>sotuv — faqat 3 ta loyihada</span></div>
+      <div class="stat"><b>31x+</b><span>reklamaga qaytgan daromad (ROAS)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="block" id="services">
+  <div class="wrap">
+    <div class="kicker">Nima qilaman</div>
+    <h2>Reklama — eng oxirgi qadam. <em>Undan oldin men 4 ta ishni qilaman.</em></h2>
+    <p class="sub">Ko'pincha muammo targetda emas — taklifda, kreativda yoki yo'qolayotgan arizalarda. Shuning uchun butun zanjirni o'zim boshqaraman.</p>
+    <div class="services">
+      <div class="service">
+        <div class="num">01</div>
+        <h3>Mahsulot va mijozni o'rganaman</h3>
+        <p>Mijozingiz nimadan qo'rqadi va nega raqobatchidan sotib oladi — buni reklamadan oldin bilib olaman.</p>
+      </div>
+      <div class="service">
+        <div class="num">02</div>
+        <h3>Rad etib bo'lmas offer tuzaman</h3>
+        <p>Odamlar reklamani emas, taklifni sotib oladi. Kuchli taklif — arzon arizalar.</p>
+      </div>
+      <div class="service">
+        <div class="num">03</div>
+        <h3>Kreativlarga ssenariy yozaman</h3>
+        <p>3 soniyada to'xtatadigan, ishontiradigan va harakatga undaydigan video va rasm ssenariylari.</p>
+      </div>
+      <div class="service wide">
+        <div class="num">04</div>
+        <h3>Lidogeneratsiya tizimini o'rnataman</h3>
+        <p>Forma, Direct va Telegramdan kelgan har bir ariza sotuv bo'limiga yetib boradi. Men lidni emas, shartnomani o'lchayman.</p>
+      </div>
+      <div class="service">
+        <div class="num">05</div>
+        <h3>Har kuni optimizatsiya qilaman</h3>
+        <p>Ishlamaganini o'chiraman, ishlaganiga budjet qo'shaman. Ariza arzonlashadi, sifati oshadi.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="block" id="works">
+  <div class="wrap">
+    <div class="kicker">Natijalar</div>
+    <h2>$2&nbsp;260 reklama uch mijozimga <em>$71&nbsp;000+ sotuv</em> olib keldi</h2>
+    <p class="sub">10+ sohadan <strong>faqat uchtasi</strong> — raqamlari Ads Manager va sotuv hisobotlari bilan tasdiqlangan. Har bir dollar kamida 31 dollar bo'lib qaytdi.</p>
+
+    <div class="stats res">
+      <div class="stat"><b>$2&nbsp;260</b><span>jami reklama xarajati</span></div>
+      <div class="stat"><b>$71&nbsp;000+</b><span>mijozlarim qilgan sotuv</span></div>
+      <div class="stat"><b>31x+</b><span>har $1 ga qaytgan sotuv</span></div>
+      <div class="stat"><b>818 ta</b><span>ariza va qo'ng'iroq</span></div>
+    </div>
+
+    <!-- Peak Visa -->
+    <div class="case">
+      <div class="case-head">
+        <div class="case-logo"><img src="images/peak-logo.png" alt="Peak Visa Consulting logotipi"></div>
+        <div>
+          <div class="label">Konsalting · Noyabr 2026</div>
+          <div class="case-meta">@peak.visa · Amerikada ta'lim · Universitet, grant, student viza</div>
+        </div>
+      </div>
+      <h3>Peak Visa: $812 → 14 ta shartnoma — <em>$28&nbsp;000 sotuv</em></h3>
+      <p class="story">Amerikada o'qish — qimmat qaror, bitta reklamadan keyin qabul qilinmaydi. Shuning uchun uch kanal qurdik: forma, Direct va Telegram. Ofisga kelganlarning har 3-tadan 1 tasi shartnoma imzoladi.</p>
+      <div class="case-grid">
+        <div class="funnel">
+          <div class="bar" style="width:100%"><b>899</b> murojaat <small>270 forma + 629 Direct</small></div>
+          <div class="bar" style="width:80%"><b>193</b> sifatli lid <small>formalarning 71.5%</small></div>
+          <div class="bar" style="width:60%"><b>41</b> ofisga tashrif</div>
+          <div class="bar last" style="width:42%"><b>14</b> sotuv <small>tashrifning 34.1%</small></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b>$811.69</b><span>reklama budjeti</span></div>
+          <div class="metric"><b>$1.53</b><span>1 ta ariza (CPL)</span></div>
+          <div class="metric"><b>$2.15</b><span>1 ta sifatli lid</span></div>
+          <div class="metric"><b>$19.80</b><span>1 ta ofis tashrifi</span></div>
+          <div class="metric"><b>$57.98</b><span>1 ta mijoz (CAC)</span></div>
+          <div class="metric hl"><b>34.5x</b><span>ROAS · 14 × $2&nbsp;000</span></div>
+        </div>
+      </div>
+      <p class="note">Kanallar: Lead Form $414, Direct $255, Telegram $143 (3&nbsp;941 o'tish).</p>
+    </div>
+
+    <!-- O'zbegim eshiklari -->
+    <div class="case">
+      <div class="case-head">
+        <div class="case-logo"><img src="images/ozbegim-logo.png" alt="O'zbegim eshiklari logotipi"></div>
+        <div>
+          <div class="label">Premium eshiklar · Noyabr 2026</div>
+          <div class="case-meta">@ozbegimeshiklari · 16 yillik tajriba · 53.2k obunachi · Parkent shourumi</div>
+        </div>
+      </div>
+      <h3>O'zbegim eshiklari: $949 → 348 ta ariza — <em>$40&nbsp;000 sotuv</em></h3>
+      <p class="story">Premium eshik “narxi qancha?” deydiganlar uchun emas. Vazifa — uy qurayotgan, to'lovga qodir xaridorni topish. Bir oyda 348 ta ariza, 40% i sifatli.</p>
+      <div class="case-grid">
+        <div class="funnel">
+          <div class="bar" style="width:100%"><b>348</b> Lead Form arizasi <small>8 ta kampaniya</small></div>
+          <div class="bar" style="width:70%"><b>139</b> sifatli lid <small>40%</small></div>
+          <div class="bar last" style="width:50%"><b>$40&nbsp;000</b> sotuv</div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b>$948.78</b><span>lid reklamasi budjeti</span></div>
+          <div class="metric"><b>$2.73</b><span>1 ta ariza (CPL)</span></div>
+          <div class="metric"><b>$6.82</b><span>1 ta sifatli lid</span></div>
+          <div class="metric"><b>40%</b><span>lid sifati</span></div>
+          <div class="metric"><b>$1.84</b><span>eng arzon lid kampaniyasi</span></div>
+          <div class="metric hl"><b>42.2x</b><span>ROAS · lid budjetiga</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Shox Clean -->
+    <div class="case">
+      <div class="case-head">
+        <div class="case-logo"><img src="images/shox-logo.png" alt="Shox Clean logotipi"></div>
+        <div>
+          <div class="label">Klining · Oktyabr–Noyabr 2026</div>
+          <div class="case-meta">@fasad_yuvish_xizmati · Fasad va bruschatka yuvish · Toshkent, Andijon</div>
+        </div>
+      </div>
+      <h3>Shox Clean: 2 oyda $500 → 30 ta buyurtma — <em><span style="white-space:nowrap">$3&nbsp;000–15&nbsp;000</span> sotuv</em></h3>
+      <p class="story">Fasad yuvishni har kuni qidirishmaydi — reklama bino egasini aynan kerak paytda topishi kerak edi. Har qo'ng'iroq $2.50, ularning 15% i buyurtmaga aylandi.</p>
+      <div class="case-grid">
+        <div class="funnel">
+          <div class="bar" style="width:100%"><b>200</b> qo'ng'iroq <small>2 oy ichida</small></div>
+          <div class="bar" style="width:72%"><b>30</b> buyurtma <small>qo'ng'iroqlarning 15%</small></div>
+          <div class="bar last" style="width:55%"><b><span style="white-space:nowrap">$3&nbsp;000–15&nbsp;000</span></b> sotuv <small>1 xizmat $100–500</small></div>
+        </div>
+        <div class="metrics">
+          <div class="metric"><b>$500</b><span>2 oylik reklama budjeti</span></div>
+          <div class="metric"><b>$2.50</b><span>1 ta qo'ng'iroq</span></div>
+          <div class="metric"><b>$16.67</b><span>1 ta mijoz (CAC)</span></div>
+          <div class="metric"><b>15%</b><span>qo'ng'iroqdan sotuvga</span></div>
+          <div class="metric"><b>$100–500</b><span>1 xizmat narxi</span></div>
+          <div class="metric hl"><b>6–30x</b><span>ROAS</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NICHES -->
+<section class="block" id="niches">
+  <div class="wrap">
+    <div class="kicker">Sohalar</div>
+    <h2>10+ sohada ishlaganman. <em>Bu uchtasida mijozingizni sizdan yaxshi bilaman.</em></h2>
+    <p class="sub">Har sohaning o'z qo'rquvi va e'tirozi bor. Ularni bilgan targetolog pulingizni sinovlarga sarflamaydi.</p>
+    <div class="niches">
+      <div class="niche">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 9.5 12 4.5 2 9.5l10 5 10-5z"/><path d="M6 11.5v5c3.5 2.5 8.5 2.5 12 0v-5"/><path d="M22 9.5v6"/></svg></div>
+        <h3>Konsalting va ta'lim</h3>
+        <p>Viza, grant, chet elda o'qish. Bu yerda ishonch sotiladi.</p>
+      </div>
+      <div class="niche">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="11" height="18" rx="1.5"/><path d="M6.5 7h1M9.5 7h1M6.5 11h1M9.5 11h1M6.5 15h1M9.5 15h1"/><path d="M18.5 6.5s-2 2.3-2 3.7a2 2 0 0 0 4 0c0-1.4-2-3.7-2-3.7z"/><path d="M18.5 14.5s-1.5 1.7-1.5 2.8a1.5 1.5 0 0 0 3 0c0-1.1-1.5-2.8-1.5-2.8z"/></svg></div>
+        <h3>Klining</h3>
+        <p>Tez qaror qilinadigan xizmat: aniq auditoriya, doimiy buyurtmalar.</p>
+      </div>
+      <div class="niche">
+        <div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17"/><rect x="8.5" y="6" width="7" height="5" rx=".5"/><rect x="8.5" y="13" width="7" height="5" rx=".5"/><path d="M14 12h.01"/></svg></div>
+        <h3>Premium eshik va mebel</h3>
+        <p>Qimmat mahsulot — uzoq qaror. To'lovga qodir xaridorni shourumga olib kelaman.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="block" id="contact">
+  <div class="wrap">
+    <div class="contact">
+      <h2>Keyingi natija sizning biznesingiz bo'lishi mumkin</h2>
+      <p>15 daqiqada reklamangiz qayerda pul yo'qotayotganini va uni qanday sotuvga aylantirishni aytaman. Bepul, majburiyatsiz.</p>
+      <div class="row">
+        <a class="pill" href="https://t.me/best1158" target="_blank">✈️ Telegram: @best1158</a>
+        <a class="pill light" href="tel:+998881807500">📞 +998 88&nbsp;180 75 00</a>
+      </div>
+      <p style="margin:22px auto 0;font-size:16px;font-weight:600">Savolingiz bormi? Yozing — albatta javob beraman.</p>
+    </div>
+  </div>
+</section>
+
+<footer>© 2026 Dilmurod — Performance targetolog.</footer>
+
+<script>
+  const btns = document.querySelectorAll('.theme-toggle button');
+  function setTheme(t){
+    if (t === 'blue') document.documentElement.dataset.theme = 'blue';
+    else delete document.documentElement.dataset.theme;
+    try { localStorage.setItem('theme', t); } catch(e) {}
+    btns.forEach(b => b.classList.toggle('active', b.dataset.set === t));
+  }
+  btns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.set)));
+  setTheme(document.documentElement.dataset.theme === 'blue' ? 'blue' : 'dark');
+</script>
+</body>
+</html>
