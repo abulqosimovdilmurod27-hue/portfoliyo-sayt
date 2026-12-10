@@ -40,7 +40,10 @@
   nav{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px}
   .logo{font-weight:800;font-size:20px;letter-spacing:-.01em}
   .menu{display:flex;gap:30px;font-weight:600;font-size:15px;color:var(--soft)}
-  .menu a:hover{color:var(--accent)}
+  .menu a{transition:color .2s}
+  .menu a:hover,.menu a.active{color:var(--accent)}
+  /* menyudan o'tganda sarlavha panel ostida qolmasin */
+  section[id]{scroll-margin-top:72px}
   .nav-right{display:flex;align-items:center;gap:10px}
 
   /* Fon almashtirish tugmasi (oy / quyosh) */
@@ -79,6 +82,14 @@
   .stat{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
   .stat b{display:block;font-family:'Inter Tight',sans-serif;font-size:38px;color:var(--accent);line-height:1.1}
   .stat span{color:var(--muted);font-size:14px}
+
+  /* Men haqimda: kartalar */
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 14px 22px}
+  .pcard-img{aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:var(--card2);border:1px dashed var(--line);display:grid;place-items:center;color:var(--muted);margin-bottom:16px}
+  .pcard-img svg{width:40px;height:40px}
+  .pcard h3{font-size:20px;margin:0 8px 6px}
+  .pcard p{color:var(--muted);font-size:15px;margin:0 8px}
 
   /* Xizmatlar */
   .services{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
@@ -125,6 +136,17 @@
   .metric.hl span{color:var(--on-accent);opacity:.8}
   .note{color:var(--muted);font-size:14px;margin-top:18px}
 
+  /* Sharhlar */
+  .reviews-title{font-family:'Inter Tight',sans-serif;font-size:clamp(24px,3vw,34px);line-height:1.15;letter-spacing:-.02em;margin:56px 0 20px}
+  .reviews{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .review{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:26px;display:flex;flex-direction:column;gap:18px}
+  .review .q{width:32px;height:32px;color:var(--accent)}
+  .review p{font-size:16px;flex:1}
+  .review-by{display:flex;align-items:center;gap:12px}
+  .review-by img{width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--line);object-fit:cover}
+  .review-by b{display:block;font-size:15px;line-height:1.3}
+  .review-by span{color:var(--muted);font-size:13px}
+
   /* Aloqa */
   .contact{background:var(--accent);border-radius:32px;padding:64px 40px;text-align:center;color:var(--on-accent)}
   .contact h2{margin:0 auto 14px;color:var(--on-accent)}
@@ -136,9 +158,14 @@
   footer{padding:34px 0 80px;color:var(--muted);font-size:14px;text-align:center}
 
   @media (max-width:900px){
-    .menu{display:none}
     .wrap{padding:0 18px}
-    nav{height:62px}
+    nav{height:auto;flex-wrap:wrap;row-gap:0;padding-top:10px}
+    .menu{order:3;width:100%;justify-content:space-between;gap:8px;font-size:13.5px;padding:8px 0 10px;border-top:1px solid var(--line);margin-top:10px}
+    .menu .m-hide{display:none}
+    section[id]{scroll-margin-top:108px}
+    .cards,.reviews{grid-template-columns:1fr}
+    .reviews-title{margin-top:40px}
+    .review{padding:22px}
     .nav-right .pill{display:none}
     .hero{padding:44px 0 56px}
     .hero .lead{margin:16px 0 26px}
@@ -185,9 +212,10 @@
       <div class="logo">Dilmurod</div>
       <div class="menu">
         <a href="#about">Men haqimda</a>
-        <a href="#services">Nima qilaman</a>
+        <a href="#services" class="m-hide">Nima qilaman</a>
         <a href="#works">Natijalar</a>
         <a href="#niches">Sohalar</a>
+        <a href="#contact">Aloqa</a>
       </div>
       <div class="nav-right">
         <a class="pill" href="https://t.me/best1158" target="_blank">Gaplashamiz</a>
@@ -242,6 +270,25 @@
       <div class="stat"><b>10+</b><span>sohada reklama yurgizilgan</span></div>
       <div class="stat"><b>$71&nbsp;000+</b><span>sotuv — faqat 3 ta loyihada</span></div>
       <div class="stat"><b>31x+</b><span>reklamaga qaytgan daromad (ROAS)</span></div>
+    </div>
+    <div class="cards">
+      <div class="pcard">
+        <div class="pcard-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
+        <h3>Dilmurod</h3>
+        <p>Performance targetolog. 2 yilda 10+ sohada reklama yurgizdim.</p>
+      </div>
+      <!-- VAQTINCHA: nom, izoh va rasmni Dilmurod beradi -->
+      <div class="pcard">
+        <div class="pcard-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
+        <h3>Karta nomi</h3>
+        <p>Qisqa izoh shu yerga yoziladi.</p>
+      </div>
+      <!-- VAQTINCHA: nom, izoh va rasmni Dilmurod beradi -->
+      <div class="pcard">
+        <div class="pcard-img"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></div>
+        <h3>Karta nomi</h3>
+        <p>Qisqa izoh shu yerga yoziladi.</p>
+      </div>
     </div>
   </div>
 </section>
@@ -381,6 +428,28 @@
         </div>
       </div>
     </div>
+
+    <h3 class="reviews-title">Mijozlarim nima deydi</h3>
+    <div class="reviews">
+      <!-- VAQTINCHA: haqiqiy sharh matni va ismni Dilmurod beradi -->
+      <div class="review">
+        <svg class="q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></svg>
+        <p>Sharh matni shu yerga yoziladi.</p>
+        <div class="review-by"><img src="images/peak-logo.png" alt="Peak Visa logotipi"><div><b>Mijoz ismi</b><span>Lavozimi, Peak Visa</span></div></div>
+      </div>
+      <!-- VAQTINCHA: haqiqiy sharh matni va ismni Dilmurod beradi -->
+      <div class="review">
+        <svg class="q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></svg>
+        <p>Sharh matni shu yerga yoziladi.</p>
+        <div class="review-by"><img src="images/ozbegim-logo.png" alt="O'zbegim eshiklari logotipi"><div><b>Mijoz ismi</b><span>Lavozimi, O'zbegim eshiklari</span></div></div>
+      </div>
+      <!-- VAQTINCHA: haqiqiy sharh matni va ismni Dilmurod beradi -->
+      <div class="review">
+        <svg class="q" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 7H6a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/><path d="M20 7h-4a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h3v1a3 3 0 0 1-3 3"/></svg>
+        <p>Sharh matni shu yerga yoziladi.</p>
+        <div class="review-by"><img src="images/shox-logo.png" alt="Shox Clean logotipi"><div><b>Mijoz ismi</b><span>Lavozimi, Shox Clean</span></div></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -437,6 +506,16 @@
   }
   btns.forEach(b => b.addEventListener('click', () => setTheme(b.dataset.set)));
   setTheme(document.documentElement.dataset.theme === 'blue' ? 'blue' : 'dark');
+
+  // menyuda hozirgi bo'limni belgilash
+  const links = document.querySelectorAll('.menu a');
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id));
+    });
+  }, { rootMargin: '-45% 0px -50% 0px' });
+  document.querySelectorAll('section[id]').forEach(s => spy.observe(s));
 </script>
 </body>
 </html>
